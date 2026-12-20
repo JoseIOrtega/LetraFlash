@@ -1,0 +1,172 @@
+:root {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; }
+
+.app-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.top-bar { text-align: center; }
+.top-bar.row { display: flex; justify-content: space-between; align-items: center; text-align: left; }
+.top-bar h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+}
+.subtitle { color: #94a3b8; font-size: 0.85rem; }
+
+.conn-dot { font-size: 0.78rem; color: #f59e0b; }
+.conn-dot.connected { color: #34d399; }
+
+.row { display: flex; align-items: center; }
+.gap-sm { gap: 8px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.center { text-align: center; }
+
+.card-panel {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.tab {
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+.tab.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: #cbd5e1; }
+.field input {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #475569;
+  background: #0f172a;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.btn {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: none;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.primary { background: #22c55e; color: #052e16; }
+.btn.secondary { background: #334155; color: #f8fafc; }
+.btn.small { padding: 8px 12px; font-size: 0.82rem; background: #2563eb; color: #fff; }
+.btn.ghost { background: transparent; border: 1px solid #475569; color: #cbd5e1; }
+
+.alert { padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; }
+.alert.error { background: #7f1d1d; color: #fecaca; }
+.alert.info {
+  background: #1e3a8a;
+  color: #dbeafe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px 14px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.players-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.player-chip {
+  flex: 1;
+  min-width: 110px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.player-chip.turn { border-color: #22c55e; box-shadow: 0 0 0 1px #22c55e; }
+.player-name { font-weight: 700; font-size: 0.88rem; }
+.card-badge { font-size: 0.78rem; color: #94a3b8; }
+
+.board-section {
+  background: #1e293b;
+  border-radius: 16px;
+  padding: 16px;
+  text-align: center;
+}
+.hint { margin: 0 0 12px; color: #94a3b8; font-size: 0.86rem; }
+
+.word-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.slot-tile {
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  border: 2px solid #475569;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 2rem;
+  font-weight: 800;
+}
+.slot-tile.targetable {
+  border-color: #38bdf8;
+  background: #0c4a6e;
+  transform: translateY(-2px);
+}
+
+.history-strip { margin-top: 12px; font-size: 0.8rem; color: #94a3b8; }
+
+.turn-actions { display: flex; justify-content: space-between; align-items: center; }
+.deck-info {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f8fafc;
+  background: #1e293b;
+  border: 1px solid #334155;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hand-section {
+  margin-top: auto;
+  background: #1e293b;
+  border-radius: 16px 16px 0 0;
+  padding: 14px;
+}
+.hand-header { font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px; }
+.hand-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hand-card {
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.hand-card.selected {
+  border-color: #22c55e;
+  background: #dcfce7;
+  transform: translateY(-6px);
+}
+.winner-banner { font-size: 1.25rem; color: #4ade80; }
