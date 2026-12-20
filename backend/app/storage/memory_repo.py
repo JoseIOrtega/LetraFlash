@@ -13,3 +13,6 @@ class InMemoryRoomRepository:
 
     def exists(self, room_code: str) -> bool:
         return room_code.upper() in self._rooms
+
+    def delete(self, room_code: str) -> None:
+        self._rooms.pop(room_code.upper(), None)

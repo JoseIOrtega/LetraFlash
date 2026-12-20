@@ -108,6 +108,50 @@ class GameEngine:
         self._advance_turn(state)
         return state
 
+    def remove_player(
+        self,
+        state: GameState,
+        player_id: str,
+        rng: random.Random | None = None,
+    ) -> GameState:
+        idx = next((i for i, p in enumerate(state.players) if p.id == player_id), None)
+        if idx is None:
+            return state
+
+        leaving_player = state.players[idx]
+        was_current_turn = (
+            state.status == GameStatus.PLAYING and state.turn_index == idx
+        )
+
+        # Devolver cartas al mazo y barajar
+        if leaving_player.hand:
+            state.deck.extend(leaving_player.hand)
+            leaving_player.hand = []
+            (rng or random.Random()).shuffle(state.deck)
+
+        state.players.pop(idx)
+
+        if state.status == GameStatus.PLAYING:
+            if len(state.players) == 1:
+                state.status = GameStatus.FINISHED
+                state.winner_id = state.players[0].id
+                state.turn_index = 0
+                return state
+
+            if len(state.players) == 0:
+                state.status = GameStatus.FINISHED
+                state.turn_index = 0
+                return state
+
+            if idx < state.turn_index:
+                state.turn_index -= 1
+            elif was_current_turn:
+                state.turn_index %= len(state.players)
+        else:
+            state.turn_index = 0
+
+        return state
+
     def _assert_turn(self, state: GameState, player_id: str) -> None:
         if state.status != GameStatus.PLAYING:
             raise DomainError("La partida no está en curso.")

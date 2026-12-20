@@ -45,6 +45,23 @@ class RoomManager:
             raise DomainError("Token de jugador inválido para esta sala.")
         return entry[1]
 
+    def leave_room(self, room_code: str, player_id: str) -> GameState | None:
+        code = room_code.upper()
+        state = self.repo.get(code)
+        if state is None:
+            self._revoke_player_tokens(code, player_id)
+            return None
+
+        self.engine.remove_player(state, player_id)
+        self._revoke_player_tokens(code, player_id)
+
+        if len(state.players) == 0:
+            self.repo.delete(code)
+            return None
+
+        self.repo.save(state)
+        return state
+
     def build_player_view(self, room_code: str, player_id: str) -> GameViewOut:
         state = self._get_or_fail(room_code)
         me = next((p for p in state.players if p.id == player_id), None)
@@ -75,6 +92,14 @@ class RoomManager:
             you_id=me.id,
             your_hand=[CardOut(id=c.id, letter=c.letter) for c in me.hand],
         )
+
+    def _revoke_player_tokens(self, room_code: str, player_id: str) -> None:
+        to_delete = [
+            tok for tok, (code, pid) in self._tokens.items()
+            if code == room_code and pid == player_id
+        ]
+        for tok in to_delete:
+            del self._tokens[tok]
 
     def _issue_token(self, room_code: str, player_id: str) -> str:
         token = secrets.token_urlsafe(24)

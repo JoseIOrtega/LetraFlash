@@ -1,3 +1,4 @@
+import asyncio
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
@@ -13,6 +14,7 @@ from app.storage.memory_repo import InMemoryRoomRepository
 from app.ws.hub import ConnectionHub
 
 DICT_PATH = Path(__file__).resolve().parent / "api" / "data" / "palabras_4.txt"
+DISCONNECT_GRACE_SECONDS = 20
 
 dictionary = InMemoryDictionary.from_file(DICT_PATH, length=4)
 if not dictionary._words:
@@ -24,6 +26,7 @@ repo = InMemoryRoomRepository()
 engine = GameEngine(dictionary)
 room_manager = RoomManager(repo=repo, engine=engine)
 hub = ConnectionHub()
+disconnect_tasks: dict[tuple[str, str], asyncio.Task] = {}
 
 app = FastAPI(title="LetraFlash API", version="0.1.0")
 
@@ -44,10 +47,39 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def _cancel_disconnect_timer(room_code: str, player_id: str) -> None:
+    key = (room_code, player_id)
+    task = disconnect_tasks.pop(key, None)
+    if task and not task.done():
+        task.cancel()
+
+
 async def broadcast_room_views(room_code: str) -> None:
-    for pid in hub.connected_player_ids(room_code):
+    state = repo.get(room_code)
+    if state is None:
+        return
+
+    active_ids = {p.id for p in state.players}
+    for pid in list(hub.connected_player_ids(room_code)):
+        if pid not in active_ids:
+            hub.disconnect(room_code, pid)
+            continue
         view = room_manager.build_player_view(room_code, pid)
         await hub.send_to_player(room_code, pid, {"type": "state", "data": view.model_dump()})
+
+
+async def _remove_after_grace(room_code: str, player_id: str, delay: float) -> None:
+    key = (room_code, player_id)
+    try:
+        await asyncio.sleep(delay)
+        if player_id in hub.connected_player_ids(room_code):
+            return
+        room_manager.leave_room(room_code, player_id)
+        await broadcast_room_views(room_code)
+    except asyncio.CancelledError:
+        pass
+    finally:
+        disconnect_tasks.pop(key, None)
 
 
 @app.websocket("/ws/{room_code}")
@@ -63,6 +95,12 @@ async def room_websocket(
         await websocket.close(code=4001, reason=str(exc))
         return
 
+    state = repo.get(code)
+    if state is None or all(p.id != player_id for p in state.players):
+        await websocket.close(code=4004, reason="Jugador no pertenece a la sala.")
+        return
+
+    _cancel_disconnect_timer(code, player_id)
     await hub.connect(code, player_id, websocket)
     await broadcast_room_views(code)
 
@@ -93,3 +131,9 @@ async def room_websocket(
                 await websocket.send_json({"type": "error", "detail": str(exc)})
     except WebSocketDisconnect:
         hub.disconnect(code, player_id)
+        current_state = repo.get(code)
+        delay = 0.0 if (current_state and current_state.status.value == "waiting") else DISCONNECT_GRACE_SECONDS
+        _cancel_disconnect_timer(code, player_id)
+        disconnect_tasks[(code, player_id)] = asyncio.create_task(
+            _remove_after_grace(code, player_id, delay)
+        )
