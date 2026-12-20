@@ -7,6 +7,8 @@ import { GameBoard } from "./features/game/GameBoard";
 import { PlayerHand } from "./features/game/PlayerHand";
 import "./App.css";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
 function getRoomFromUrl() {
   const params = new URLSearchParams(window.location.search);
   return (params.get("room") || "").toUpperCase();
@@ -84,8 +86,19 @@ export default function App() {
     }
   };
 
-  const handleLeaveRoom = () => {
-    if (session) clearSession(session.roomCode);
+  const handleLeaveRoom = async () => {
+    const currentSession = session;
+    if (currentSession) {
+      clearSession(currentSession.roomCode);
+      try {
+        await fetch(`${API_BASE}/rooms/${currentSession.roomCode}/leave`, {
+          method: "POST",
+          headers: { "X-Player-Token": currentSession.playerToken },
+        });
+      } catch {
+        // Si no hay conexión, el servidor aplicará la gracia al cerrar el socket
+      }
+    }
     socketRef.current?.close();
     setSession(null);
     setGameState(null);
@@ -108,6 +121,11 @@ export default function App() {
   const isMyTurn = Boolean(me?.is_turn && gameState?.status === "playing");
   const isHost = gameState?.players[0]?.id === gameState?.you_id;
   const winner = gameState?.players.find((p) => p.id === gameState.winner_id);
+  const wonByForfeit =
+    gameState?.status === "finished" &&
+    gameState?.winner_id === gameState?.you_id &&
+    gameState?.players?.length === 1 &&
+    (me?.hand?.length ?? 1) > 0;
 
   return (
     <main className="app-shell">
@@ -221,6 +239,9 @@ export default function App() {
               <p className="winner-banner">
                 Ganador: <strong>{winner?.name || "Jugador"}</strong>
               </p>
+              {wonByForfeit && (
+                <p className="hint">El otro jugador abandonó la partida.</p>
+              )}
               <p className="hint">Palabra final: {gameState.current_word}</p>
               <button type="button" className="btn primary" onClick={handleLeaveRoom}>
                 Volver al inicio
