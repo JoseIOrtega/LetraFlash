@@ -11,8 +11,15 @@ export function LobbyScreen({ initialRoomCode = "", onAuthenticated }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    if (!name.trim()) {
+    const cleanName = name.trim();
+    const cleanCode = roomCode.trim().toUpperCase();
+
+    if (!cleanName) {
       setError("Escribe tu nombre para entrar.");
+      return;
+    }
+    if (mode === "join" && !cleanCode) {
+      setError("Escribe el código de sala.");
       return;
     }
 
@@ -20,14 +27,14 @@ export function LobbyScreen({ initialRoomCode = "", onAuthenticated }) {
     try {
       const creds =
         mode === "create"
-          ? await createRoom(name.trim(), 4)
-          : await joinRoom(roomCode, name.trim());
+          ? await createRoom(cleanName, 4)
+          : await joinRoom(cleanCode, cleanName);
 
       onAuthenticated({
         roomCode: creds.room_code,
         playerId: creds.player_id,
         playerToken: creds.player_token,
-        playerName: name.trim(),
+        playerName: cleanName,
       });
     } catch (err) {
       setError(err.message || "No se pudo conectar a la sala.");
@@ -72,8 +79,9 @@ export function LobbyScreen({ initialRoomCode = "", onAuthenticated }) {
             <span>Código de sala</span>
             <input
               type="text"
-              maxLength={12}
-              placeholder="Ej. SLAM-8F2A"
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="Ej. 0873"
               value={roomCode}
               onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
             />

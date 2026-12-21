@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+import { buildApiUrl } from "../config/api";
 
 async function parseResponse(response) {
   const data = await response.json().catch(() => ({}));
@@ -9,7 +9,7 @@ async function parseResponse(response) {
 }
 
 export async function createRoom(hostName, wordLength = 4) {
-  const res = await fetch(`${API_URL}/rooms`, {
+  const res = await fetch(buildApiUrl("/rooms"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ host_name: hostName, word_length: wordLength }),
@@ -19,7 +19,7 @@ export async function createRoom(hostName, wordLength = 4) {
 
 export async function joinRoom(roomCode, playerName) {
   const normalizedCode = roomCode.trim().toUpperCase();
-  const res = await fetch(`${API_URL}/rooms/${normalizedCode}/join`, {
+  const res = await fetch(buildApiUrl(`/rooms/${normalizedCode}/join`), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ player_name: playerName }),

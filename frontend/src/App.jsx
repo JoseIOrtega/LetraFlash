@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { buildApiUrl } from "./config/api";
 import { createRoomSocket } from "./ws/roomSocket";
 import { clearSession, loadSession, saveSession } from "./state/sessionStorage";
 import { LobbyScreen } from "./features/lobby/LobbyScreen";
@@ -6,8 +7,6 @@ import { OpponentsBar } from "./features/game/OpponentsBar";
 import { GameBoard } from "./features/game/GameBoard";
 import { PlayerHand } from "./features/game/PlayerHand";
 import "./App.css";
-
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 function getRoomFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -91,7 +90,7 @@ export default function App() {
     if (currentSession) {
       clearSession(currentSession.roomCode);
       try {
-        await fetch(`${API_BASE}/rooms/${currentSession.roomCode}/leave`, {
+        await fetch(buildApiUrl(`/rooms/${currentSession.roomCode}/leave`), {
           method: "POST",
           headers: { "X-Player-Token": currentSession.playerToken },
         });
@@ -125,7 +124,7 @@ export default function App() {
     gameState?.status === "finished" &&
     gameState?.winner_id === gameState?.you_id &&
     gameState?.players?.length === 1 &&
-    (me?.hand?.length ?? 1) > 0;
+    (me?.card_count ?? 1) > 0;
 
   return (
     <main className="app-shell">

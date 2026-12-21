@@ -1,4 +1,4 @@
-const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8000";
+import { buildRoomWsUrl } from "../config/api";
 
 export function createRoomSocket({ roomCode, token, onMessage, onStatus }) {
   let socket = null;
@@ -10,7 +10,7 @@ export function createRoomSocket({ roomCode, token, onMessage, onStatus }) {
     if (closedByUser) return;
     onStatus?.("connecting");
 
-    const url = `${WS_URL}/ws/${encodeURIComponent(roomCode)}?token=${encodeURIComponent(token)}`;
+    const url = buildRoomWsUrl(roomCode, token);
     socket = new WebSocket(url);
 
     socket.onopen = () => {
